@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Gujarat Tourism — Prototype (Option D UI)</title>
+
+<!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<!-- Routing CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+
+<style>
+  :root{
+    --bg: #e8e8e8;            /* user-specified background */
+    --accent: #FFC000;        /* user-specified button */
+    --muted: #f6f6f6;
+    --glass: rgba(255,255,255,0.56);
+    --glass-strong: rgba(255,255,255,0.72);
+    --card-shadow: 0 12px 30px rgba(20,20,30,0.08);
+    --card-shadow-soft: 0 6px 18px rgba(20,20,30,0.06);
+    --radius: 14px;
+    --black: #000;
+  }
+  /* Base */
+  html,body{height:100%;margin:0;background:var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color:var(--black);-webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;}
+  .app {
+    max-width:1150px;margin:24px auto;padding:20px;box-sizing:border-box;
+  }
+
+  /* Top hero */
+  .hero {
+    display:grid;grid-template-columns: 1fr 420px;gap:18px;align-items:center;margin-bottom:18px;
+  }
+  .hero-left {
+    padding:20px;border-radius:var(--radius);
+    background: linear-gradient(180deg, rgba(255,255,255,0.62), rgba(255,255,255,0.5));
+    box-shadow: var(--card-shadow);
+    backdrop-filter: blur(8px) saturate(1.05);
+  }
+  .brand {
+    display:flex;align-items:center;gap:14px;
+  }
+  .brand .logo {
+    width:72px;height:72px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg, rgba(255,192,0,0.14), rgba(255,240,200,0.12));
+    box-shadow: var(--card-shadow-soft);
+  }
+  .brand h1 { margin:0;font-size:20px;letter-spacing:0.2px;}
+  .brand p { margin:0;color:rgba(0,0,0,0.6);font-size:13px; }
+
+  .hero-note { margin-top:14px; color:rgba(0,0,0,0.7); font-size:14px; line-height:1.45; }
+  .start-btn { margin-top:16px; display:inline-flex; align-items:center; gap:12px; padding:12px 16px; border-radius:12px; font-weight:800; cursor:pointer;
+    background: linear-gradient(90deg, var(--accent), #FFB800);
+    border:none; color:var(--black);
+    box-shadow: 0 10px 30px rgba(255,176,0,0.14);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .start-btn:active{ transform: translateY(2px) }
+
+  /* Right hero - Gujarat map card */
+  .hero-right {
+    border-radius:var(--radius); overflow:hidden;
+    background: linear-gradient(180deg, rgba(255,255,255,0.4), rgba(255,255,255,0.28));
+    box-shadow: var(--card-shadow);
+    padding:14px;
+    display:flex;flex-direction:column;gap:12px;
+    align-items:center;justify-content:center;
+  }
+  .mini-map {
+    width:100%;height:220px;border-radius:10px;border:1px solid rgba(0,0,0,0.05);
+    display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#fff,#f5f5f5);
+    position:relative;overflow:hidden;
+  }
+  .mini-map svg{ width:86%; height:auto; opacity:0.92; filter: drop-shadow(0 6px 18px rgba(0,0,0,0.04)); }
+  .mini-caption { font-weight:700;font-size:13px; }
+
+  /* Stage container (flow sections) */
+  .flow {
+    display:grid;grid-template-columns: 360px 1fr; gap:18px; align-items:start;
+  }
+  /* Left Column: controls & list */
+  .left-panel {
+    border-radius:12px;padding:14px;background:var(--glass);box-shadow:var(--card-shadow-soft);backdrop-filter: blur(6px);
+  }
+  .section-title { font-weight:800;margin:0 0 8px 0; font-size:15px; }
+  .interest-row { display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px; }
+  .chip {
+    padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.6);border:1px solid rgba(0,0,0,0.04);cursor:pointer;font-weight:700; font-size:13px;
+    transition: transform .14s ease, box-shadow .14s ease;
+  }
+  .chip.active { background: linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,255,255,0.72)); box-shadow: 0 8px 18px rgba(0,0,0,0.06); transform: translateY(-4px); }
+
+  .places { display:flex;flex-direction:column;gap:10px;margin-top:6px; }
+  .place-card {
+    padding:12px;border-radius:10px;background: linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.5));
+    border:1px solid rgba(0,0,0,0.04); display:flex;justify-content:space-between;align-items:center; gap:12px;
+  }
+  .place-meta { display:flex;flex-direction:column; gap:6px; }
+  .place-meta .title { font-weight:800; font-size:14px; }
+  .place-meta .sub { font-size:13px;color:rgba(0,0,0,0.6); }
+
+  .place-actions { display:flex;flex-direction:column; gap:8px; }
+  .btn-ghost { padding:8px 10px;border-radius:10px;border:1px solid rgba(0,0,0,0.06); background:transparent; cursor:pointer; font-weight:700; }
+  .btn-cta { padding:9px 12px;border-radius:10px;background:var(--accent); border:none; font-weight:800; cursor:pointer; box-shadow:0 10px 26px rgba(255,176,0,0.12); }
+
+  /* Right Column: Map + side panel */
+  .map-card {
+    border-radius:12px;padding:12px;background:var(--glass);box-shadow:var(--card-shadow);backdrop-filter: blur(8px);
+    display:flex;flex-direction:column;gap:12px;
+  }
+  #map { width:100%; height:520px; border-radius:10px; overflow:hidden; border:1px solid rgba(0,0,0,0.05); }
+
+  .side-info { display:flex; gap:12px; align-items:center; justify-content:space-between; }
+  .info-block { flex:1; padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.5)); border:1px solid rgba(0,0,0,0.04); }
+  .transport-row { display:flex; gap:8px; margin-top:8px; }
+  .transport-btn { padding:8px 10px;border-radius:10px;border:1px solid rgba(0,0,0,0.06); background:transparent; cursor:pointer; font-weight:700; }
+
+  .directions { margin-top:8px; max-height:140px; overflow:auto; padding:10px; border-radius:10px; background:rgba(255,255,255,0.6); border:1px solid rgba(0,0,0,0.04); }
+
+  /* Floating bottom navigation */
+  .bottom-nav {
+    position:fixed; left:50%; transform:translateX(-50%); bottom:20px; z-index:1200;
+    display:flex; gap:14px; padding:10px 18px; border-radius:999px; align-items:center;
+    background: linear-gradient(90deg, rgba(255,255,255,0.9), rgba(255,255,255,0.84));
+    box-shadow: 0 18px 40px rgba(10,10,20,0.08); border:1px solid rgba(0,0,0,0.04);
+  }
+  .nav-btn { display:flex; gap:10px; align-items:center; padding:8px 12px; border-radius:999px; cursor:pointer; font-weight:800; background:transparent; border:none; }
+  .nav-btn.primary { background: linear-gradient(90deg, var(--accent), #FFB83A); color:var(--black); box-shadow: 0 10px 30px rgba(255,176,0,0.12); }
+
+  /* small utilities */
+  .muted { color:rgba(0,0,0,0.6); font-size:13px }
+  a.link { color:var(--accent); font-weight:700; text-decoration:none; }
+
+  /* responsive */
+  @media (max-width:980px){
+    .hero { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: 1fr; }
+    #map{ height:420px; }
+    .hero-right { order:-1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-left">
+      <div class="brand" role="banner" aria-label="Gujarat Tourism">
+        <div class="logo" aria-hidden="true">
+          <!-- subtle Gujarat pin logo -->
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 2C9.243 2 7 4.243 7 7c0 5.25 5 11 5 11s5-5.75 5-11c0-2.757-2.243-5-5-5z" fill="#FFDA81"/>
+            <circle cx="12" cy="7" r="2.2" fill="#fff" />
+          </svg>
+        </div>
+        <div>
+          <h1>Gujarat Tourism</h1>
+          <p>Guided short-stay experiences around Vadodara — for Petrusp's 10-hour layover.</p>
+        </div>
+      </div>
+
+      <div class="hero-note">
+        Smart suggestions, fast routes, and calm design. The app prototype demonstrates selection → route → directions with a modern glass-minimal aesthetic.
+      </div>
+
+      <button class="start-btn" id="startExplore">
+        <svg width="18" height="18" viewBox="0 0 24 24" style="opacity:0.9" aria-hidden="true"><path d="M3 12h3l3 9 4-16 3 7h4" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+        Start Exploring Vadodara
+      </button>
+    </div>
+
+    <div class="hero-right" aria-hidden="false">
+      <div class="mini-map" role="img" aria-label="Gujarat Map">
+        <!-- Placeholder Gujarat SVG with Vadodara marker (stylized) -->
+        <svg viewBox="0 0 500 500" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" >
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#fff" stop-opacity="0.9"/>
+              <stop offset="1" stop-color="#f9f6f0" stop-opacity="0.9"/>
+            </linearGradient>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#g1)"/>
+          <!-- Simplified Gujarat silhouette (illustrative) -->
+          <path d="M60,70 C120,40 180,40 240,70 C300,100 330,160 360,200 C390,240 420,260 430,320 C440,380 420,420 360,440 C300,460 200,460 130,420 C60,380 40,240 60,120 Z" fill="#fff6d8" stroke="#ffe6a3" stroke-width="2"/>
+          <!-- Vadodara marker (approx center) -->
+          <g transform="translate(240,180)">
+            <circle r="12" fill="#FFB83A" stroke="#fff" stroke-width="2"></circle>
+            <text x="22" y="6" font-size="14" font-weight="700" fill="#000">Vadodara</text>
+          </g>
+        </svg>
+      </div>
+      <div class="mini-caption">Quick view: Vadodara highlighted — tap Start to open route planner.</div>
+    </div>
+  </div>
+
+  <!-- FLOW: left controls + right map -->
+  <div class="flow">
+    <!-- LEFT: interest + list -->
+    <div class="left-panel" role="region" aria-label="Selection">
+      <div>
+        <div class="section-title">Choose interest</div>
+        <div class="interest-row" role="tablist" aria-label="Interests">
+          <button class="chip active" data-interest="Heritage">Heritage</button>
+          <button class="chip" data-interest="Nature">Nature</button>
+          <button class="chip" data-interest="Spiritual">Spiritual</button>
+          <button class="chip" data-interest="Nearby">Day trips</button>
+        </div>
+      </div>
+
+      <div style="margin-top:8px;">
+        <div class="section-title">Places near Vadodara</div>
+        <div class="places" id="placesList" aria-live="polite">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+      <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="muted">Demo start point</div>
+          <div style="font-weight:800">Vadodara Airport (Prototype)</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn-ghost" id="resetBtn">Reset</button>
+          <button class="btn-cta" id="showAllBtn">Show all on map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: map -->
+    <div class="map-card" role="region" aria-label="Map and navigation">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <div style="font-weight:800">Map & Navigation</div>
+          <div class="muted" style="font-size:13px">Interactive | Route demo</div>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn-ghost" id="zoomToAirport" title="Zoom to airport">Airport</button>
+          <button class="btn-ghost" id="fitAll" title="Fit all">Fit</button>
+        </div>
+      </div>
+
+      <div id="map" tabindex="0" aria-label="Interactive map"></div>
+
+      <div class="side-info" style="margin-top:6px;">
+        <div class="info-block">
+          <div style="font-weight:800">Selected place</div>
+          <div id="selectedTitle" class="muted">None selected</div>
+        </div>
+        <div style="width:320px;">
+          <div class="info-block">
+            <div style="font-weight:800">Transport</div>
+            <div class="transport-row" role="radiogroup" aria-label="Transport options">
+              <button class="transport-btn" data-transport="car" aria-checked="false">Car</button>
+              <button class="transport-btn" data-transport="taxi" aria-checked="false">Taxi</button>
+              <button class="transport-btn" data-transport="bus" aria-checked="false">Bus</button>
+            </div>
+            <div id="transportInfo" style="margin-top:8px;font-weight:700;color:rgba(0,0,0,0.75);">Choose transport to estimate</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="directions" id="directionsBox" aria-live="polite">
+        No route yet. Click a place's <b>Get Route</b> button or a marker.
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING BOTTOM NAV -->
+  <div class="bottom-nav" role="navigation" aria-label="Primary navigation">
+    <button class="nav-btn" id="navExplore"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 12h3l3 9 4-16 3 7h4" stroke="#000" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Explore</button>
+    <button class="nav-btn" id="navSaved"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 2h9l3 3v17l-6-4-6 4V2z" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg> Saved</button>
+    <button class="nav-btn primary" id="navPlan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Quick Plan</button>
+  </div>
+
+</div>
+
+<!-- Leaflet & routing libraries -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+<script>
+/* -------------------------
+   Demo data (same as before)
+   ------------------------- */
+const airport = { name: "Vadodara Airport (prototype)", lat:22.3080, lng:73.1812 };
+
+const PLACES = [
+  { id:'lvp', title:"Laxmi Vilas Palace", lat:22.3007, lng:73.1983, type:"Heritage", desc:"Grand palace & architecture." },
+  { id:'sayaji', title:"Sayaji Baug (Kamati Baug)", lat:22.3039, lng:73.1850, type:"Nature", desc:"Garden, zoo & planetarium." },
+  { id:'eme', title:"EME Temple", lat:22.3089, lng:73.2015, type:"Spiritual", desc:"Unique modern temple." },
+  { id:'sursagar', title:"Sursagar Lake", lat:22.3048, lng:73.1968, type:"Nature", desc:"Scenic city lake." },
+  { id:'ajwa', title:"Ajwa (Reservoir)", lat:22.2310, lng:73.0960, type:"Nature", desc:"Reservoir & gardens (~40 min)." },
+  { id:'champ', title:"Champaner-Pavagadh", lat:22.4740, lng:72.6080, type:"Nearby", desc:"UNESCO site — day trip." }
+];
+
+/* -------------------------
+   UI wiring & interactions
+   ------------------------- */
+const placesListEl = document.getElementById('placesList');
+const chips = document.querySelectorAll('.chip');
+const startBtn = document.getElementById('startExplore');
+const resetBtn = document.getElementById('resetBtn');
+const showAllBtn = document.getElementById('showAllBtn');
+const selectedTitle = document.getElementById('selectedTitle');
+const transportInfo = document.getElementById('transportInfo');
+const directionsBox = document.getElementById('directionsBox');
+let activeInterest = 'Heritage';
+let selectedPlace = null;
+let transportMode = null;
+let routingControl = null;
+
+// populate places for current interest
+function renderPlaces(){
+  placesListEl.innerHTML = '';
+  const mapping = { 'Heritage':['Heritage','Nearby'], 'Nature':['Nature'], 'Spiritual':['Spiritual'], 'Nearby':['Nearby','Heritage'] };
+  const allowed = mapping[activeInterest] || ['Heritage','Nature','Spiritual','Nearby'];
+  const filtered = PLACES.filter(p => allowed.includes(p.type));
+  filtered.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'place-card';
+    div.innerHTML = `
+      <div class="place-meta">
+        <div class="title">${p.title}</div>
+        <div class="sub">${p.desc}</div>
+      </div>
+      <div class="place-actions">
+        <button class="btn-ghost" onclick='focusPlace("${p.id}")' aria-label="View ${p.title}">View</button>
+        <button class="btn-cta" onclick='routeTo("${p.id}")' aria-label="Get route to ${p.title}">Get Route</button>
+      </div>
+    `;
+    placesListEl.appendChild(div);
+  });
+}
+
+// interest chip clicks
+chips.forEach(c => c.addEventListener('click', e=>{
+  chips.forEach(x=>x.classList.remove('active'));
+  e.currentTarget.classList.add('active');
+  activeInterest = e.currentTarget.dataset.interest;
+  renderPlaces();
+}));
+
+startBtn.addEventListener('click', ()=> {
+  // simple animate: scroll to places (small demo)
+  document.querySelector('.left-panel').scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+// Reset & show all
+resetBtn.addEventListener('click', ()=>{
+  activeInterest = 'Heritage';
+  chips.forEach(x => x.classList.toggle('active', x.dataset.interest==='Heritage'));
+  renderPlaces();
+  clearRoute();
+  map.setView([airport.lat, airport.lng], 12);
+});
+showAllBtn.addEventListener('click', ()=> fitAll() );
+
+/* -------------------------
+   Map init (Leaflet)
+   ------------------------- */
+const map = L.map('map', { zoomControl:true }).setView([airport.lat, airport.lng], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+const airportMarker = L.circleMarker([airport.lat, airport.lng], { radius:8, fillColor: '#333', fillOpacity:0.95, color: '#fff', weight:2 }).addTo(map).bindPopup(`<b>${airport.name}</b>`);
+
+const markerLayer = L.layerGroup().addTo(map);
+const markers = {};
+PLACES.forEach(p => {
+  const m = L.marker([p.lat, p.lng]).addTo(markerLayer).bindPopup(`<b>${p.title}</b><div style="font-size:12px;margin-top:6px">${p.desc}</div><div style="margin-top:8px"><button onclick='routeTo("${p.id}")' class="btn-cta" style="padding:8px 10px;font-size:13px">Get Route</button></div>`);
+  m.on('click', ()=> { selectedPlace = p; updateSidePanel(); });
+  markers[p.id] = m;
+});
+
+function focusPlace(id){
+  const p = PLACES.find(x=>x.id===id);
+  if(!p) return;
+  map.setView([p.lat, p.lng], 14, {animate:true});
+  markers[id].openPopup();
+  selectedPlace = p;
+  updateSidePanel();
+}
+
+// fit all markers & airport
+function fitAll(){
+  const bounds = L.latLngBounds([ [airport.lat, airport.lng] ]);
+  PLACES.forEach(p => bounds.extend([p.lat,p.lng]));
+  map.fitBounds(bounds.pad(0.25));
+}
+
+/* zoom to airport button */
+document.getElementById('zoomToAirport').addEventListener('click', ()=> map.setView([airport.lat, airport.lng], 13));
+document.getElementById('fitAll').addEventListener('click', fitAll);
+
+/* -------------------------
+   Transport buttons
+   ------------------------- */
+document.querySelectorAll('.transport-btn').forEach(btn=>{
+  btn.addEventListener('click', e=>{
+    document.querySelectorAll('.transport-btn').forEach(x=>x.setAttribute('aria-checked','false'));
+    e.currentTarget.setAttribute('aria-checked','true');
+    transportMode = e.currentTarget.dataset.transport;
+    updateTransportInfo();
+    if(selectedPlace) routeTo(selectedPlace.id);
+  });
+});
+
+function updateTransportInfo(){
+  if(!selectedPlace){ transportInfo.textContent = 'Select a destination first.'; return; }
+  if(!transportMode){ transportInfo.textContent = 'Choose transport to estimate.'; return; }
+  const d = distanceKm(airport.lat,airport.lng,selectedPlace.lat,selectedPlace.lng);
+  let eta = (transportMode==='bus')? Math.round(d/30*60) : Math.round(d/40*60);
+  transportInfo.textContent = `${transportMode.toUpperCase()} • ${d.toFixed(1)} km • ~${eta} min`;
+}
+
+/* -------------------------
+   Routing (simple OSRM via leaflet-routing-machine)
+   ------------------------- */
+function clearRoute(){
+  if(routingControl){ map.removeControl(routingControl); routingControl = null; }
+  directionsBox.innerHTML = 'No route yet. Click a place\'s <b>Get Route</b> button or a marker.';
+}
+
+function routeTo(id){
+  const place = PLACES.find(p=>p.id===id);
+  if(!place) return;
+  selectedPlace = place;
+  updateSidePanel();
+
+  if(routingControl) { map.removeControl(routingControl); routingControl = null; }
+
+  routingControl = L.Routing.control({
+    waypoints: [
+      L.latLng(airport.lat, airport.lng),
+      L.latLng(place.lat, place.lng)
+    ],
+    createMarker: function(i, wp, n){
+      if(i===0) return L.circleMarker(wp.latLng,{radius:7,fillColor:'#333',color:'#fff',weight:2}).bindPopup('Start: Airport');
+      if(i===n-1) return L.marker(wp.latLng).bindPopup(place.title);
+      return null;
+    },
+    addWaypoints: false,
+    fitSelectedRoute: true,
+    router: L.Routing.osrmv1({
+      serviceUrl: 'https://router.project-osrm.org/route/v1'
+    })
+  }).addTo(map);
+
+  routingControl.on('routesfound', function(e){
+    const r = e.routes[0];
+    const km = (r.summary.totalDistance/1000).toFixed(1);
+    const mins = Math.round(r.summary.totalTime/60);
+    let stepsHtml = `<div style="font-weight:800;margin-bottom:6px">Summary</div><div><b>${place.title}</b></div><div>Distance: ${km} km</div><div>Time: ${mins} min</div><ol style="padding-left:18px;margin-top:8px">`;
+    // some routers expose instructions array; fallback if not present
+    if(r.instructions && r.instructions.length){
+      r.instructions.slice(0,6).forEach(s => stepsHtml += `<li>${s.text || s}</li>`);
+    } else {
+      stepsHtml += `<li>Head from airport toward the city center</li>`;
+      stepsHtml += `<li>Follow main road for most of the trip</li>`;
+      stepsHtml += `<li>Follow local directions to ${place.title}</li>`;
+    }
+    stepsHtml += `</ol>`;
+    directionsBox.innerHTML = stepsHtml;
+  });
+}
+
+/* -------------------------
+   Helpers
+   ------------------------- */
+function distanceKm(lat1,lon1,lat2,lon2){
+  function rads(d){ return d*Math.PI/180; }
+  const R = 6371;
+  const dLat = rads(lat2-lat1);
+  const dLon = rads(lon2-lon1);
+  const a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(rads(lat1))*Math.cos(rads(lat2))*Math.sin(dLon/2)*Math.sin(dLon/2);
+  const c = 2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R*c;
+}
+
+function updateSidePanel(){
+  document.getElementById('selectedTitle').textContent = selectedPlace ? selectedPlace.title : 'None selected';
+  updateTransportInfo();
+}
+
+/* -------------------------
+   Init default state
+   ------------------------- */
+renderPlaces();
+fitAll();
+
+/* expose some functions for inline calls (Get Route buttons in popups) */
+window.focusPlace = focusPlace;
+window.routeTo = routeTo;
+window.clearRoute = clearRoute;
+</script>
+</body>
+</html>
